@@ -22,6 +22,7 @@ import { Sidebar } from "./components/Sidebar";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { SupabaseProvider } from "./contexts/SupabaseContext";
+import { useAndroidBackButton } from "./hooks/useAndroidBackButton";
 
 import BlogPage from "./pages/BlogPage";
 import CalendarPage from "./pages/CalendarPage";
@@ -103,6 +104,7 @@ function AuthLoadingScreen() {
 
 function AuthGate() {
   const { loading, session } = useAuth();
+  useAndroidBackButton();
 
   if (loading) return <AuthLoadingScreen />;
   if (!session) return <LoginPage />;
@@ -131,8 +133,7 @@ function AuthenticatedApp() {
       <main className="
         flex-1 min-w-0
         overflow-y-auto
-        pt-14 pb-16
-        lg:pt-0 lg:pb-0
+        safe-area-main
         max-w-full overflow-x-hidden relative
       ">
         {!sidebarOpen && (

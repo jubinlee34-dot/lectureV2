@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useLectures } from "@/hooks/useLectures";
+import { copyToClipboard } from "@/utils/nativeBridge";
 import { generateReport } from "@/utils/templates";
 import { ArrowLeft, Check, Copy, FileText, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -40,10 +41,14 @@ export default function ReportPage() {
   if (!lecture) return <Missing onBack={goBack} />;
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success("보고서를 클립보드에 복사했습니다.");
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await copyToClipboard(text);
+      setCopied(true);
+      toast.success("보고서를 클립보드에 복사했습니다.");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("클립보드 복사에 실패했습니다.");
+    }
   };
 
   return (

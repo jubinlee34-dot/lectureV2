@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">강의관리앱</string>
+    <string name="title_activity_main">강의관리앱</string>
+    <string name="package_name">com.lecturev2.app</string>
+    <string name="custom_url_scheme">com.lecturev2.app</string>
+</resources>

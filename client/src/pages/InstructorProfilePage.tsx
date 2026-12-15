@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSupabase } from "@/contexts/SupabaseContext";
 import type { InstructorProfile } from "@/types/instructor";
+import { openExternalUrl } from "@/utils/nativeBridge";
 import { Mail, MapPin, Phone, Save, ShieldCheck, User } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ export default function InstructorProfilePage() {
       toast.error("검색할 주소를 입력해 주세요.");
       return;
     }
-    window.open(`https://map.naver.com/v5/search/${encodeURIComponent(address)}`, "_blank", "noopener,noreferrer");
+    void openExternalUrl(`https://map.naver.com/v5/search/${encodeURIComponent(address)}`);
   };
 
   return (

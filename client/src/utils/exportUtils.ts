@@ -1,5 +1,6 @@
 import type { Lecture, LectureFormData, PaymentStatus, WorkflowStage } from "../types/lecture";
 import { normalizeWorkflowStage, statusLabels } from "./lectureStatus";
+import { exportTextFile } from "./nativeBridge";
 
 const escapeCSV = (value: string | number | undefined | null): string => {
   if (value === undefined || value === null) return "";
@@ -55,8 +56,13 @@ export function generateCSV(lectures: Lecture[]): string {
   return "\uFEFF" + [headers, ...rows].map((row) => row.map(escapeCSV).join(",")).join("\n");
 }
 
-export function downloadCSV(lectures: Lecture[], filename = "강의목록.csv"): void {
-  triggerDownload(new Blob([generateCSV(lectures)], { type: "text/csv;charset=utf-8" }), filename);
+export async function downloadCSV(lectures: Lecture[], filename = "강의목록.csv"): Promise<void> {
+  await exportTextFile({
+    content: generateCSV(lectures),
+    filename,
+    mimeType: "text/csv;charset=utf-8",
+    shareTitle: "강의 목록 CSV 내보내기",
+  });
 }
 
 const escapeICS = (value: string) =>
@@ -81,19 +87,13 @@ export function generateICS(lectures: Lecture[]): string {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lecture Archive//KO", ...events, "END:VCALENDAR"].join("\r\n");
 }
 
-export function downloadICS(lectures: Lecture[], filename = "강의일정.ics"): void {
-  triggerDownload(new Blob([generateICS(lectures)], { type: "text/calendar;charset=utf-8" }), filename);
-}
-
-function triggerDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+export async function downloadICS(lectures: Lecture[], filename = "강의일정.ics"): Promise<void> {
+  await exportTextFile({
+    content: generateICS(lectures),
+    filename,
+    mimeType: "text/calendar;charset=utf-8",
+    shareTitle: "강의 일정 ICS 내보내기",
+  });
 }
 
 export function parseCSVToLectures(csvText: string): LectureFormData[] {

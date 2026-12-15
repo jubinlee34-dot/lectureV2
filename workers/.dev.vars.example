@@ -1,0 +1,10 @@
+# Copy this file to .dev.vars for local wrangler dev (never commit .dev.vars)
+ADMIN_PASSWORD=change-me-admin-password
+JWT_SECRET=change-me-to-a-long-random-secret-at-least-32-chars
+AI_API_TOKEN=change-me-ai-mcp-bearer-token
+CORS_ORIGIN=http://localhost:5173,http://localhost:3000,https://localhost,capacitor://localhost
+
+# External Map/Place API proxies (optional for local dev; returns 503 if unset)
+NAVER_MAPS_CLIENT_ID=
+NAVER_MAPS_CLIENT_SECRET=
+KAKAO_REST_API_KEY=

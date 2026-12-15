@@ -1,0 +1,9 @@
+name = "lecture"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lecture-v2-db"
+database_id = "a98ba92d-4795-4fb3-94c5-0d51024d77cd"
+migrations_dir = "migrations"

@@ -1,3 +1,5 @@
+import { ApiError, apiClient } from "@/lib/apiClient";
+
 export interface RouteInfo {
   distanceKm: number;
   durationMin: number;
@@ -19,32 +21,42 @@ export class NaverRouteRequestError extends Error {
   }
 }
 
-async function readJson<T>(response: Response): Promise<T> {
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message =
-      typeof body === "object" && body && "error" in body
-        ? String((body as { error: unknown }).error)
-        : "Naver route API error";
-    throw new NaverRouteRequestError(message, response.status);
-  }
-  return body as T;
-}
-
 export async function getCoordinates(address: string): Promise<Coords> {
   const params = new URLSearchParams({ query: address });
-  const response = await fetch(`/api/naver-directions?${params.toString()}`);
-  return readJson<Coords>(response);
+  try {
+    return await apiClient.get<Coords>(`/api/naver-directions?${params.toString()}`);
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new NaverRouteRequestError(err.message, err.status);
+    }
+    throw new NaverRouteRequestError(
+      err instanceof Error ? err.message : "Naver route API error",
+      500
+    );
+  }
 }
 
-export async function getRouteInfo(startAddress: string, endAddress: string, goalCoords?: Coords): Promise<RouteInfo> {
+export async function getRouteInfo(
+  startAddress: string,
+  endAddress: string,
+  goalCoords?: Coords
+): Promise<RouteInfo> {
   const params = new URLSearchParams({ start: startAddress, goal: endAddress });
   if (goalCoords?.x && goalCoords.y) {
     params.set("goalX", goalCoords.x);
     params.set("goalY", goalCoords.y);
   }
-  const response = await fetch(`/api/naver-directions?${params.toString()}`);
-  return readJson<RouteInfo>(response);
+  try {
+    return await apiClient.get<RouteInfo>(`/api/naver-directions?${params.toString()}`);
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new NaverRouteRequestError(err.message, err.status);
+    }
+    throw new NaverRouteRequestError(
+      err instanceof Error ? err.message : "Naver route API error",
+      500
+    );
+  }
 }
 
 export function getNaverMapUrl(startAddress: string, endAddress: string): string {

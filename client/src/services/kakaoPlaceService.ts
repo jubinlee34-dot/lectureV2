@@ -1,3 +1,5 @@
+import { ApiError, apiClient } from "@/lib/apiClient";
+
 export interface KakaoPlaceCandidate {
   id: string;
   placeName: string;
@@ -48,16 +50,23 @@ function mapPlace(item: KakaoPlaceSearchItem): KakaoPlaceCandidate {
 
 export async function searchKakaoPlaces(query: string): Promise<KakaoPlaceCandidate[]> {
   const params = new URLSearchParams({ query });
-  const response = await fetch(`/api/kakao-place-search?${params.toString()}`);
-  const body = (await response.json().catch(() => ({}))) as {
-    ok?: boolean;
-    items?: KakaoPlaceSearchItem[];
-    error?: string;
-  };
+  try {
+    const body = await apiClient.get<{
+      ok?: boolean;
+      items?: KakaoPlaceSearchItem[];
+      error?: string;
+    }>(`/api/kakao-place-search?${params.toString()}`);
 
-  if (!response.ok || body.ok === false) {
-    throw new KakaoPlaceRequestError(body.error || "카카오 장소 검색에 실패했습니다.", response.status);
+    if (body.ok === false) {
+      throw new KakaoPlaceRequestError(body.error || "카카오 장소 검색에 실패했습니다.", 500);
+    }
+
+    return (body.items || []).map(mapPlace);
+  } catch (err) {
+    if (err instanceof KakaoPlaceRequestError) throw err;
+    if (err instanceof ApiError) {
+      throw new KakaoPlaceRequestError(err.message || "카카오 장소 검색에 실패했습니다.", err.status);
+    }
+    throw new KakaoPlaceRequestError("카카오 장소 검색에 실패했습니다.", 500);
   }
-
-  return (body.items || []).map(mapPlace);
 }
