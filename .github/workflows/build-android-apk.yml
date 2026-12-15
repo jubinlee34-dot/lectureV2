@@ -71,7 +71,19 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
           set -o pipefail
 
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-${COMPILE_SDK}"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools"
+          if [ "$COMPILE_SDK" = "37" ]; then
+            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37.0"; then
+              echo "Fallback to platforms;android-37"
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37"
+            fi
+            if [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+              ln -sfn android-37.0 "$SDK_ROOT/platforms/android-37"
+              echo "Created symlink: $SDK_ROOT/platforms/android-37 -> android-37.0"
+            fi
+          else
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-${COMPILE_SDK}"
+          fi
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
