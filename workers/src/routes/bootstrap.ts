@@ -28,6 +28,7 @@ bootstrapRoutes.get("/", async (c) => {
     getProfile(c.env.DB, userId),
   ]);
 
+  c.header("Cache-Control", "no-store");
   return c.json({
     lectures,
     todos,

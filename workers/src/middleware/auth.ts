@@ -2,6 +2,8 @@ import type { MiddlewareHandler } from "hono";
 import { timingSafeEqual, verifyJwt } from "../lib/crypto";
 import type { AppBindings } from "../types";
 
+export const OWNER_USER_ID = "owner";
+
 function extractBearerToken(authorizationHeader?: string): string | null {
   if (!authorizationHeader) {
     return null;
@@ -29,7 +31,7 @@ export const requireAuth: MiddlewareHandler<AppBindings> = async (c, next) => {
     return c.json({ error: "Invalid or expired token" }, 401);
   }
 
-  c.set("user", { id: payload.sub, role: "admin" });
+  c.set("user", { id: OWNER_USER_ID, role: "admin" });
   await next();
 };
 
@@ -52,6 +54,6 @@ export const requireAiToken: MiddlewareHandler<AppBindings> = async (c, next) =>
     return c.json({ error: "Invalid AI API token" }, 401);
   }
 
-  c.set("user", { id: "owner", role: "ai" });
+  c.set("user", { id: OWNER_USER_ID, role: "ai" });
   await next();
 };

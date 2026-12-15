@@ -9,6 +9,7 @@ import {
 } from "../lib/apiClient";
 
 const REQUIRED_PASSWORD_MESSAGE = "관리자 비밀번호를 입력해 주세요.";
+const OWNER_USER_ID = "owner";
 
 export interface AuthUser {
   id: string;
@@ -60,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
 
         const nextUser: AuthUser = {
-          id: data.user?.id || "owner",
+          id: OWNER_USER_ID,
           role: data.user?.role || "admin",
         };
         setSession({ token, user: nextUser });
@@ -120,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setAuthToken(data.token);
       const nextUser: AuthUser = {
-        id: data.user?.id || "owner",
+        id: OWNER_USER_ID,
         role: "admin",
       };
       setSession({ token: data.token, user: nextUser });

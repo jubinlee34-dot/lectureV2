@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { App as CapApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { ApiError, apiClient } from "../lib/apiClient";
 import { useAuth } from "./AuthContext";
 import type {
@@ -240,13 +242,16 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [trashLoading, setTrashLoading] = useState(false);
   const initializingRef = useRef<Record<string, boolean>>({});
   const lectureDeletionPromisesRef = useRef<Map<string, Promise<void>>>(new Map());
+  const bootstrapInFlightRef = useRef(false);
+  const lastBootstrapAtRef = useRef(0);
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
 
   useEffect(() => {
     let mounted = true;
+    const RESYNC_MIN_INTERVAL_MS = 3000;
 
-    async function initBootstrap() {
+    async function loadBootstrap(options: { silent: boolean }) {
       if (!ownerId) {
         setLectures([]);
         setTodos([]);
@@ -260,14 +265,23 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (options.silent) {
+        if (bootstrapInFlightRef.current) return;
+        if (Date.now() - lastBootstrapAtRef.current < RESYNC_MIN_INTERVAL_MS) return;
+      }
+
+      bootstrapInFlightRef.current = true;
       try {
-        setLoading(true);
-        setError(null);
-        clearLegacyLocalData();
+        if (!options.silent) {
+          setLoading(true);
+          setError(null);
+          clearLegacyLocalData();
+        }
 
         const data = await apiClient.get<BootstrapResponse>("/api/bootstrap");
         if (!mounted) return;
 
+        lastBootstrapAtRef.current = Date.now();
         setLectures((data.lectures || []).map(normalizeLecture));
         setTodos(data.todos || []);
         setWorkTasks(data.workTasks || []);
@@ -276,17 +290,45 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
         setProfile(data.profile ?? null);
       } catch (err) {
         if (!mounted) return;
-        console.error("Workers API 초기 로드 오류:", err);
-        setError("데이터를 불러오지 못했습니다. 다시 시도해주세요.");
-        toast.error("데이터를 불러오지 못했습니다. 다시 시도해주세요.");
+        if (options.silent) {
+          console.warn("Workers API 백그라운드 재동기화 오류:", err);
+        } else {
+          console.error("Workers API 초기 로드 오류:", err);
+          setError("데이터를 불러오지 못했습니다. 다시 시도해주세요.");
+          toast.error("데이터를 불러오지 못했습니다. 다시 시도해주세요.");
+        }
       } finally {
-        if (mounted) setLoading(false);
+        bootstrapInFlightRef.current = false;
+        if (mounted && !options.silent) setLoading(false);
       }
     }
 
-    void initBootstrap();
+    void loadBootstrap({ silent: false });
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "hidden") return;
+      void loadBootstrap({ silent: true });
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    let appStateListenerPromise: Promise<{ remove: () => Promise<void> }> | null = null;
+    if (Capacitor.isNativePlatform()) {
+      appStateListenerPromise = CapApp.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) {
+          void loadBootstrap({ silent: true });
+        }
+      });
+    }
+
     return () => {
       mounted = false;
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      if (appStateListenerPromise) {
+        void appStateListenerPromise.then((handle) => handle.remove());
+      }
     };
   }, [ownerId]);
 

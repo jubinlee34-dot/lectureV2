@@ -106,6 +106,7 @@ export async function apiRequest<T>(
     headers,
     body: serializedBody,
     signal,
+    cache: "no-store",
   });
 
   const rawText = await response.text().catch(() => "");

@@ -1,9 +1,7 @@
 import { Hono } from "hono";
 import { signJwt, timingSafeEqual } from "../lib/crypto";
-import { requireAuth } from "../middleware/auth";
+import { OWNER_USER_ID, requireAuth } from "../middleware/auth";
 import type { AppBindings } from "../types";
-
-const OWNER_USER_ID = "owner";
 
 export const authRoutes = new Hono<AppBindings>();
 
