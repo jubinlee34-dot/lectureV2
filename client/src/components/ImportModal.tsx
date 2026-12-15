@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { parseCSVToLectures, parseICSToLectures } from "@/utils/exportUtils";
+import { exportTextFile } from "@/utils/nativeBridge";
 import {
   AlertCircle,
   Calendar,
@@ -80,7 +81,7 @@ export function ImportModal({ open, onClose, onImport, existingLectures, default
     reset();
   };
 
-  const downloadCsvTemplate = () => {
+  const downloadCsvTemplate = async () => {
     const headers = [
       "강의명",
       "기관명",
@@ -100,15 +101,12 @@ export function ImportModal({ open, onClose, onImport, existingLectures, default
       "강의소감",
     ];
     const content = "\uFEFF" + headers.join(",") + "\n";
-    const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "구글_스프레드시트_업로드_양식.csv";
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    await exportTextFile({
+      content,
+      filename: "구글_스프레드시트_업로드_양식.csv",
+      mimeType: "text/csv;charset=utf-8",
+      shareTitle: "CSV 업로드 양식 내보내기",
+    });
   };
 
   /** 파일 선택 시 파싱 */

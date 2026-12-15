@@ -47,7 +47,7 @@ export function Sidebar({
   const [signingOut, setSigningOut] = useState(false);
   const signingOutRef = useRef(false);
   const { user, signOut } = useAuth();
-  const userEmail = user?.email?.trim() || "로그인 사용자";
+  const userEmail = user?.id ? `관리자 (${user.id})` : "로그인 사용자";
 
   const isActive = (path: string) => {
     if (path === "/") return location === "/";
@@ -153,7 +153,7 @@ export function Sidebar({
       >
         {content}
       </aside>
-      <header className="fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-sm lg:hidden">
+      <header className="safe-area-header fixed left-0 right-0 top-0 z-50 flex items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-sm lg:hidden">
         <div className="flex items-center gap-2">
           <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary">
             <BookOpen className="h-3.5 w-3.5 text-primary-foreground" />
@@ -168,7 +168,7 @@ export function Sidebar({
           {drawerOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
         </button>
       </header>
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex h-16 items-stretch border-t border-border bg-background/95 backdrop-blur-sm lg:hidden">
+      <nav className="safe-area-bottom-nav fixed bottom-0 left-0 right-0 z-50 flex items-stretch border-t border-border bg-background/95 backdrop-blur-sm lg:hidden">
         {tabItems.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}
@@ -186,7 +186,7 @@ export function Sidebar({
       {drawerOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={() => setDrawerOpen(false)} />
-          <div className="relative h-full w-72 max-w-[85vw] border-r border-border bg-sidebar shadow-xl">
+          <div className="safe-area-drawer relative h-full w-72 max-w-[85vw] border-r border-border bg-sidebar shadow-xl">
             {content}
           </div>
         </div>

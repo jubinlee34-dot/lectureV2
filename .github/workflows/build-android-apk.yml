@@ -1,0 +1,81 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      vite_api_base_url:
+        description: "Override VITE_API_BASE_URL (defaults to repository variable vars.VITE_API_BASE_URL)"
+        required: false
+        type: string
+  push:
+    branches:
+      - feat/d1-android
+    paths:
+      - "client/**"
+      - "android/**"
+      - "capacitor.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve VITE_API_BASE_URL
+        id: resolve-env
+        shell: bash
+        env:
+          INPUT_API_URL: ${{ inputs.vite_api_base_url }}
+          VAR_API_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          API_URL="${INPUT_API_URL:-$VAR_API_URL}"
+          if [ -z "$API_URL" ]; then
+            echo "::warning::VITE_API_BASE_URL is not set (checked inputs.vite_api_base_url and vars.VITE_API_BASE_URL). Proceeding with empty API base URL."
+          else
+            echo "VITE_API_BASE_URL configured from workflow input or repository variable."
+          fi
+          echo "VITE_API_BASE_URL=${API_URL}" >> "$GITHUB_ENV"
+
+      - name: Build web bundle
+        run: pnpm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build Android Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lecture-v2-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -19,6 +19,7 @@ import type { Lecture, LectureContactLog, LectureFormData, WorkTaskCategory, Wor
 import { formatDate } from "@/utils/format";
 import { buildUnifiedLectureMemo } from "@/utils/lectureMemo";
 import { statusBadgeClass, statusLabels } from "@/utils/lectureStatus";
+import { copyToClipboard } from "@/utils/nativeBridge";
 import { generateBlogDraft, generateReport } from "@/utils/templates";
 import {
   Building2,
@@ -354,10 +355,14 @@ function TextDraftPanel({ lecture, type }: { lecture: Lecture; type: "report" | 
   }, [lecture.id, type]);
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    toast.success(type === "report" ? "보고서를 클립보드에 복사했습니다." : "블로그 초안을 클립보드에 복사했습니다.");
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await copyToClipboard(text);
+      setCopied(true);
+      toast.success(type === "report" ? "보고서를 클립보드에 복사했습니다." : "블로그 초안을 클립보드에 복사했습니다.");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("클립보드 복사에 실패했습니다.");
+    }
   };
 
   return (
