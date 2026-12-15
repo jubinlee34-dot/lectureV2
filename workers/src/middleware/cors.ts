@@ -8,7 +8,21 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:3000",
   "https://localhost",
   "capacitor://localhost",
+  "https://lecture-v2-two.vercel.app",
 ];
+
+function isVercelPreviewOrigin(origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    return (
+      parsed.protocol === "https:" &&
+      !parsed.port &&
+      parsed.hostname.endsWith(".vercel.app")
+    );
+  } catch {
+    return false;
+  }
+}
 
 function getAllowedOrigins(envOrigins?: string): Set<string> {
   const allowed = new Set(DEFAULT_ALLOWED_ORIGINS);
@@ -26,7 +40,10 @@ function getAllowedOrigins(envOrigins?: string): Set<string> {
 export const corsMiddleware: MiddlewareHandler<AppBindings> = async (c, next) => {
   const origin = c.req.header("Origin");
   const allowedOrigins = getAllowedOrigins(c.env.CORS_ORIGIN);
-  const isAllowed = Boolean(origin && (allowedOrigins.has("*") || allowedOrigins.has(origin)));
+  const isAllowed = Boolean(
+    origin &&
+      (allowedOrigins.has("*") || allowedOrigins.has(origin) || isVercelPreviewOrigin(origin))
+  );
 
   if (c.req.method === "OPTIONS") {
     const headers: Record<string, string> = {
